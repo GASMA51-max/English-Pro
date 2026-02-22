@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>English Pro by Carlos Vazquez</title>
+    
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#4f46e5">
+    <script>
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js')
+          .then(() => console.log("Service Worker registrado con éxito"))
+          .catch(err => console.log("Error al registrar el SW", err));
+      }
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .flashcard {
+            perspective: 1000px;
+            height: 350px;
+        }
+        .flashcard-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+            cursor: pointer;
+        }
+        .flashcard.flipped .flashcard-inner {
+            transform: rotateY(180deg);
+        }
+        .flashcard-front, .flashcard-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 24px;
+            padding: 24px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        .flashcard-front {
+            background: white;
+            border: 2px solid #e0e7ff;
+        }
+        .flashcard-back {
+            transform: rotateY(180deg);
+            background-color: #f0fdf4;
+            border: 2px solid #dcfce7;
+        }
+        .progress-bar {
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+
+    <div id="app" class="max-w-md mx-auto min-h-screen flex flex-col p-4">
+        
+        <header class="flex justify-between items-center mb-6 pt-4">
+            <div>
+                <h1 class="text-xl font-bold text-indigo-900 leading-tight">English <span class="text-indigo-600">Pro</span></h1>
+                <p class="text-[10px] text-indigo-400 font-bold uppercase tracking-widest">by Carlos Vazquez</p>
+            </div>
+            <div class="bg-white px-4 py-2 rounded-2xl shadow-sm border border-indigo-50">
+                <span id="score-display" class="font-bold text-indigo-600 text-lg">🏆 0</span>
+            </div>
+        </header>
+
+        <main id="main-container" class="flex-grow flex flex-col justify-center">
+            
+            <div id="menu-screen" class="space-y-4">
+                <div class="text-center mb-8">
+                    <div class="text-6xl mb-4">🗺️</div>
+                    <h2 class="text-xl font-bold text-gray-800">Choose your practice</h2>
+                </div>
+                
+                <button onclick="startStudy()" class="w-full bg-white p-5 rounded-2xl shadow-sm border-2 border-transparent hover:border-indigo-500 transition-all flex items-center group">
+                    <div class="bg-blue-100 p-3 rounded-xl mr-4 group-hover:scale-110 transition-transform">📖</div>
+                    <div class="text-left">
+                        <h3 class="font-bold text-gray-800">Multi-Cards</h3>
+                        <p class="text-xs text-gray-500">Country, Nationality & Language.</p>
+                    </div>
+                </button>
+
+                <button onclick="startQuiz()" class="w-full bg-white p-5 rounded-2xl shadow-sm border-2 border-transparent hover:border-indigo-500 transition-all flex items-center group">
+                    <div class="bg-green-100 p-3 rounded-xl mr-4 group-hover:scale-110 transition-transform">💡</div>
+                    <div class="text-left">
+                        <h3 class="font-bold text-gray-800">Smart Quiz</h3>
+                        <p class="text-xs text-gray-500">Mix of all categories.</p>
+                    </div>
+                </button>
+
+                <button onclick="startMatch()" class="w-full bg-white p-5 rounded-2xl shadow-sm border-2 border-transparent hover:border-indigo-500 transition-all flex items-center group">
+                    <div class="bg-purple-100 p-3 rounded-xl mr-4 group-hover:scale-110 transition-transform">🧩</div>
+                    <div class="text-left">
+                        <h3 class="font-bold text-gray-800">Language Match</h3>
+                        <p class="text-xs text-gray-500">Pair countries with languages.</p>
+                    </div>
+                </button>
+            </div>
+
+            <div id="study-screen" class="hidden space-y-6">
+                <div id="flashcard-container" class="flashcard">
+                    <div class="flashcard-inner" onclick="this.parentElement.classList.toggle('flipped')">
+                        <div class="flashcard-front">
+                            <span id="country-emoji" class="text-7xl mb-6">🇲🇽</span>
+                            <span class="text-xs uppercase tracking-widest text-indigo-400 font-bold mb-1">Country</span>
+                            <h2 id="country-name" class="text-3xl font-bold text-indigo-900">Mexico</h2>
+                            <p class="mt-12 text-xs text-gray-300 font-medium">Tap to reveal info</p>
+                        </div>
+                        <div class="flashcard-back">
+                            <div class="mb-6">
+                                <span class="text-xs uppercase tracking-widest text-green-500 font-bold mb-1 block">Nationality</span>
+                                <h2 id="nationality-name" class="text-2xl font-bold text-green-900">Mexican</h2>
+                            </div>
+                            <div class="w-full h-px bg-green-100 mb-6"></div>
+                            <div>
+                                <span class="text-xs uppercase tracking-widest text-blue-500 font-bold mb-1 block">Language</span>
+                                <h2 id="language-name" class="text-2xl font-bold text-blue-900">Spanish</h2>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex justify-between items-center pt-4">
+                    <button onclick="prevCard()" class="w-14 h-14 flex items-center justify-center bg-white text-indigo-600 rounded-2xl font-bold shadow-sm border border-indigo-50">←</button>
+                    <span id="card-index" class="text-gray-500 font-bold bg-white px-4 py-2 rounded-full shadow-sm text-sm border border-indigo-50">1 / 15</span>
+                    <button onclick="nextCard()" class="w-14 h-14 flex items-center justify-center bg-indigo-600 text-white rounded-2xl font-bold shadow-lg shadow-indigo-200">→</button>
+                </div>
+                <button onclick="showMenu()" class="w-full text-indigo-400 text-sm font-bold pt-4 hover:text-indigo-600 transition-colors">BACK TO MENU</button>
+            </div>
+
+            <div id="quiz-screen" class="hidden space-y-4">
+                <div class="w-full bg-indigo-100 h-2 rounded-full overflow-hidden mb-4">
+                    <div id="quiz-progress" class="progress-bar bg-indigo-600 h-full" style="width: 0%"></div>
+                </div>
+                <div class="bg-white p-8 rounded-3xl shadow-sm text-center border border-indigo-50">
+                    <p id="quiz-question-type" class="text-indigo-400 text-xs font-bold uppercase tracking-widest mb-3">Which language is spoken in...</p>
+                    <h2 id="quiz-question-text" class="text-3xl font-bold text-gray-800">Japan?</h2>
+                </div>
+                <div id="quiz-options" class="grid grid-cols-1 gap-3">
+                    </div>
+            </div>
+
+            <div id="match-screen" class="hidden space-y-4">
+                <div class="flex justify-between items-center px-2">
+                    <p class="text-gray-500 text-xs font-bold uppercase">Match Country & Language</p>
+                    <span id="match-counter" class="text-indigo-600 font-bold text-sm">0/4</span>
+                </div>
+                <div class="grid grid-cols-2 gap-3" id="match-grid">
+                    </div>
+                <button onclick="showMenu()" class="w-full text-indigo-400 text-xs font-bold pt-6 tracking-widest">GIVE UP</button>
+            </div>
+        </main>
+
+        <div id="toast" class="fixed bottom-10 left-1/2 transform -translate-x-1/2 px-8 py-4 rounded-2xl text-white font-bold opacity-0 transition-all duration-300 pointer-events-none shadow-2xl scale-90"></div>
+    </div>
+
+    <script>
+        const data = [
+            { country: "Mexico", nationality: "Mexican", language: "Spanish", emoji: "🇲🇽" },
+            { country: "Spain", nationality: "Spanish", language: "Spanish", emoji: "🇪🇸" },
+            { country: "France", nationality: "French", language: "French", emoji: "🇫🇷" },
+            { country: "Japan", nationality: "Japanese", language: "Japanese", emoji: "🇯🇵" },
+            { country: "Brazil", nationality: "Brazilian", language: "Portuguese", emoji: "🇧🇷" },
+            { country: "Italy", nationality: "Italian", language: "Italian", emoji: "🇮🇹" },
+            { country: "Germany", nationality: "German", language: "German", emoji: "🇩🇪" },
+            { country: "Canada", nationality: "Canadian", language: "English/French", emoji: "🇨🇦" },
+            { country: "China", nationality: "Chinese", language: "Mandarin", emoji: "🇨🇳" },
+            { country: "United Kingdom", nationality: "British", language: "English", emoji: "🇬🇧" },
+            { country: "United States", nationality: "American", language: "English", emoji: "🇺🇸" },
+            { country: "Egypt", nationality: "Egyptian", language: "Arabic", emoji: "🇪🇬" },
+            { country: "Greece", nationality: "Greek", language: "Greek", emoji: "🇬🇷" },
+            { country: "Portugal", nationality: "Portuguese", language: "Portuguese", emoji: "🇵🇹" },
+            { country: "South Korea", nationality: "Korean", language: "Korean", emoji: "🇰🇷" }
+        ];
+
+        let currentCardIndex = 0;
+        let score = 0;
+        let quizIndex = 0;
+        let selectedMatchItem = null;
+        let matchesFound = 0;
+
+        function showScreen(screenId) {
+            ['menu-screen', 'study-screen', 'quiz-screen', 'match-screen'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+        }
+
+        function showMenu() { showScreen('menu-screen'); }
+
+        function updateScore(points) {
+            score += points;
+            document.getElementById('score-display').innerText = `🏆 ${score}`;
+        }
+
+        function notify(text, colorClass = 'bg-gray-800') {
+            const toast = document.getElementById('toast');
+            toast.innerText = text;
+            toast.className = `fixed bottom-10 left-1/2 transform -translate-x-1/2 px-8 py-4 rounded-2xl text-white font-bold transition-all duration-300 pointer-events-none shadow-2xl ${colorClass}`;
+            toast.style.opacity = '1';
+            toast.style.transform = 'translate(-50%, 0) scale(1)';
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translate(-50%, 10px) scale(0.9)';
+            }, 1800);
+        }
+
+        // STUDY MODE
+        function startStudy() {
+            currentCardIndex = 0;
+            updateStudyCard();
+            showScreen('study-screen');
+        }
+
+        function updateStudyCard() {
+            const card = data[currentCardIndex];
+            document.getElementById('flashcard-container').classList.remove('flipped');
+            document.getElementById('country-emoji').innerText = card.emoji;
+            document.getElementById('country-name').innerText = card.country;
+            document.getElementById('nationality-name').innerText = card.nationality;
+            document.getElementById('language-name').innerText = card.language;
+            document.getElementById('card-index').innerText = `${currentCardIndex + 1} / ${data.length}`;
+        }
+
+        function nextCard() {
+            if (currentCardIndex < data.length - 1) {
+                currentCardIndex++;
+                updateStudyCard();
+            } else {
+                notify("List completed! Well done!", "bg-indigo-600");
+                showMenu();
+            }
+        }
+
+        function prevCard() {
+            if (currentCardIndex > 0) {
+                currentCardIndex--;
+                updateStudyCard();
+            }
+        }
+
+        // QUIZ MODE
+        function startQuiz() {
+            quizIndex = 0;
+            updateQuizQuestion();
+            showScreen('quiz-screen');
+        }
+
+        function updateQuizQuestion() {
+            const correct = data[Math.floor(Math.random() * data.length)];
+            const questionType = Math.random() > 0.5 ? 'nationality' : 'language';
+            
+            document.getElementById('quiz-question-type').innerText = `What is the ${questionType} for...`;
+            document.getElementById('quiz-question-text').innerText = `${correct.emoji} ${correct.country}`;
+            document.getElementById('quiz-progress').style.width = `${(quizIndex / 10) * 100}%`;
+
+            const correctValue = correct[questionType];
+            const options = [correctValue];
+            
+            while(options.length < 4) {
+                const randomItem = data[Math.floor(Math.random() * data.length)][questionType];
+                if(!options.includes(randomItem)) options.push(randomItem);
+            }
+            options.sort(() => Math.random() - 0.5);
+
+            const optionsDiv = document.getElementById('quiz-options');
+            optionsDiv.innerHTML = '';
+            options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = "w-full bg-white p-5 rounded-2xl shadow-sm border-2 border-transparent hover:border-indigo-400 transition-all font-bold text-gray-700 active:scale-95";
+                btn.innerText = opt;
+                btn.onclick = () => {
+                    if(opt === correctValue) {
+                        notify("Correct! ✨", "bg-green-500");
+                        updateScore(15);
+                    } else {
+                        notify(`Wrong! It's ${correctValue}`, "bg-red-500");
+                    }
+                    quizIndex++;
+                    if(quizIndex < 10) setTimeout(updateQuizQuestion, 1200);
+                    else setTimeout(showMenu, 1200);
+                };
+                optionsDiv.appendChild(btn);
+            });
+        }
+
+        // MATCH MODE
+        function startMatch() {
+            showScreen('match-screen');
+            const subSet = [...data].sort(() => Math.random() - 0.5).slice(0, 4);
+            const items = [];
+            subSet.forEach(d => {
+                items.push({ text: d.emoji + " " + d.country, type: 'country', id: d.country });
+                items.push({ text: "🗣️ " + d.language, type: 'lang', id: d.country });
+            });
+            items.sort(() => Math.random() - 0.5);
+            
+            const grid = document.getElementById('match-grid');
+            grid.innerHTML = '';
+            matchesFound = 0;
+            selectedMatchItem = null;
+            document.getElementById('match-counter').innerText = `0/4`;
+
+            items.forEach(item => {
+                const btn = document.createElement('button');
+                btn.className = "h-28 bg-white rounded-2xl shadow-sm border-2 border-transparent p-3 text-xs font-bold flex items-center justify-center text-center leading-tight transition-all active:scale-90";
+                btn.innerText = item.text;
+                btn.onclick = () => {
+                    if (btn.classList.contains('opacity-0')) return;
+
+                    if (!selectedMatchItem) {
+                        selectedMatchItem = { btn, item };
+                        btn.classList.add('border-indigo-500', 'bg-indigo-50', 'text-indigo-700');
+                    } else {
+                        if (selectedMatchItem.item.id === item.id && selectedMatchItem.item.type !== item.type) {
+                            btn.classList.add('bg-green

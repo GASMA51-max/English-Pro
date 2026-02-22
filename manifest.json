@@ -1,0 +1,19 @@
+{
+  "short_name": "EnglishPro",
+  "name": "English Pro by Carlos Vazquez",
+  "description": "Aprende países, nacionalidades e idiomas.",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/197/197374.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any maskable"
+    }
+  ],
+  "start_url": "./index.html",
+  "background_color": "#f8fafc",
+  "display": "standalone",
+  "scope": "./",
+  "theme_color": "#4f46e5",
+  "orientation": "portrait"
+}
